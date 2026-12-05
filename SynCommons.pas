@@ -35159,18 +35159,17 @@ begin
   if L=0 then
     exit;
   L := PStrLen(L-_STRLEN)^;
-  if len<0 then
-    len := L;
-  if i>L then
+  if (i>L) or (len=0) then
     exit;
+  if (len<0) or (len>L-i+1) then
+    len := L-i+1;
   dec(i);
-  if len=i then
-    exit;
+  inc(len,i); // len is now the end position, as in copy(s,i,len)
   P := tmp.Init(len-i);  // reserve enough space for result
   while i<len do begin
     case s[i+1] of
       #0:  break; // reached end of s
-      '%': if not HexToChar(PAnsiChar(pointer(s))+i+1,P) then
+      '%': if (i+3>len) or not HexToChar(PAnsiChar(pointer(s))+i+1,P) then
              P^ := s[i+1] else
              inc(i,2); // browsers may not follow the RFC (e.g. encode % as % !)
       '+': P^  := ' ';
