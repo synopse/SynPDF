@@ -783,9 +783,9 @@ asm
 @@0909: mov     ecx, [esp+14H]
 @@090A: test    ecx, edi
         jnz     @@0911
-        mov     al, [ebx]
+        movzx   edx, byte ptr [ebx]
         inc     ebx
-        mov     [esi], al
+        mov     [esi], dl
         inc     esi
         cmp     ebx, [esp+10H]
         lea     eax, [esi-3]
@@ -793,7 +793,10 @@ asm
         cmp     eax, ebp
         jbe     @@0910
         inc     ebp
-        mov     eax, [ebp]
+        // hash byte 2 = literal just written: don't read [ebp+3] past dst end
+        movzx   eax, word ptr [ebp]
+        shl     edx, 16
+        or      eax, edx
         mov     edx, eax
         shr     eax, 12
         xor     eax, edx
@@ -932,8 +935,8 @@ asm // rcx=src, edx=size, r8=dest
         jnc     @35
 @23:    test    r13d, edi
         jnz     @25
-        mov     bl, byte ptr [rcx]
-        mov     byte ptr [r8], bl
+        movzx   r11d, byte ptr [rcx]
+        mov     byte ptr [r8], r11b
         add     rcx, 1
         lea     rbx, [r8-2H]
         add     r8, 1
@@ -942,8 +945,11 @@ asm // rcx=src, edx=size, r8=dest
         cmp     rbx, r10
         jbe     @24
         add     r10, 1
-        mov     esi, dword ptr [r10]
-        mov     rbx, rsi
+        // hash byte 2 = literal just written: don't read [r10+3] past dst end
+        movzx   ebx, word ptr [r10]
+        shl     r11d, 16
+        or      ebx, r11d
+        mov     esi, ebx
         shr     esi, 12
         xor     ebx, esi
         and     ebx, 0FFFH
@@ -1050,7 +1056,8 @@ nextCW:
       if src>=src_end then break;
       if last_hashed<dst-3 then begin
         inc(last_hashed);
-        v := PCardinal(last_hashed)^;
+        // hash byte 2 = literal just written: don't read past dst end
+        v := PWord(last_hashed)^ or (PtrUInt(PByte(src-1)^) shl 16);
         offset[((v shr 12) xor v) and 4095] := last_hashed;
       end;
       CWbit := CWbit shl 1;
